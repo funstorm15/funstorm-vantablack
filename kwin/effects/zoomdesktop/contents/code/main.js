@@ -1,9 +1,3 @@
-/*
-    Zoom desktop switch for KWin.
-    Based on KWin's Fade Desktop effect:
-    SPDX-FileCopyrightText: 2009 Lucas Murray, 2012 Martin Gräßlin, 2018 Vlad Zahorodnii
-    SPDX-License-Identifier: GPL-2.0-or-later
-*/
 "use strict";
 // Zoom desktop switch: going "forward" the old desktop sinks back and the new one
 // arrives from in front; going "back" it is mirrored. Based on KWin's Fade Desktop effect.
