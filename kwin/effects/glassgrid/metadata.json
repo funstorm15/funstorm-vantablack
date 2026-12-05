@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "funstorm" }],
+        "Category": "Window Management",
+        "Description": "Meta+G: every open window as a liquid-glass grid",
+        "EnabledByDefault": false,
+        "Id": "glassgrid",
+        "License": "MIT",
+        "Name": "Glass Grid"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "declarativescript"
+}
