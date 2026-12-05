@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "funstorm.hiddenwindows",
+    "Name": "Hidden Windows",
+    "Description": "Windows on this desktop you can't see right now: minimized or fully covered by another window",
+    "Icon": "window-duplicate",
+    "Category": "Windows and Tasks",
+    "License": "GPL-2.0+",
+    "Version": "1.0",
+    "Authors": [{ "Name": "funstorm" }]
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
