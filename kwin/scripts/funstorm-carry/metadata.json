@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "funstorm-carry",
+        "Name": "Carry window to desktop",
+        "Description": "Meta+Shift+1…9 moves the active window to that desktop and takes you there with it.",
+        "Authors": [{ "Name": "funstorm" }],
+        "License": "MIT",
+        "Version": "1.0",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}
