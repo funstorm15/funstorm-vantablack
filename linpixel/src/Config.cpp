@@ -35,11 +35,11 @@ QVariantMap Config::defaults() const
 {
     return {
         // Notch
-        {"shape", "notch"},            // notch (attached to the top edge) | island (floating)
+        {"shape", "island"},           // notch (attached to the top edge) | island (floating)
         {"screen", ""},                // output name, empty = primary
         {"openOn", "hover"},           // hover | click
         {"hoverDelay", 60},
-        {"leaveDelay", 160},
+        {"leaveDelay", 450},
         {"nightLightOff", false},     // remembered Night Light pause (KWin drops it when linPixel restarts)
         {"launcherRecent", QStringList{}},  // launcher: last launched apps, newest first
         {"launcherCounts", QVariantMap{}},  // launcher: launches per app id
@@ -55,7 +55,7 @@ QVariantMap Config::defaults() const
         {"accent", ""},                // empty = theme accent / album color
         {"albumTint", true},
         {"blur", true},
-        {"scale", 1.0},
+        {"scale", 0.9},
         {"reduceMotion", false},
         // Modules (tabs shown in the panel, in order)
         {"tabs", QStringList{"home", "controls", "media", "clipboard", "files", "agents", "notifications"}},

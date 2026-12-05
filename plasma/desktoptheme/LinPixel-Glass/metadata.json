@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "funstorm + linPixel"
+            }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Smoked liquid-glass Plasma theme tuned for linPixel and Vantablack.",
+        "EnabledByDefault": true,
+        "Id": "LinPixel-Glass",
+        "License": "GPLv2",
+        "Name": "LinPixel Glass",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

@@ -45,20 +45,29 @@ done
 # ---------------------------------------------------------------- undo
 backup_files=(
     "$cfg/kdeglobals" "$cfg/kwinrc" "$cfg/kwinrulesrc" "$cfg/kglobalshortcutsrc"
-    "$cfg/plasmarc" "$cfg/kcminputrc" "$cfg/plasma-org.kde.plasma.desktop-appletsrc"
+    "$cfg/plasmarc" "$cfg/kcminputrc" "$cfg/kxkbrc" "$cfg/darklyrc"
+    "$cfg/plasma-org.kde.plasma.desktop-appletsrc"
     "$cfg/plasmashellrc" "$cfg/inputactions/config.yaml" "$cfg/ghostty/config"
     "$cfg/plasmaparc" "$cfg/Kvantum/kvantum.kvconfig" "$cfg/autostart/linpixel.desktop"
+    "$cfg/burnit/config.toml" "$cfg/systemd/user/burnit-sweep.service"
+    "$cfg/systemd/user/kwin-dimming-resume-guard.service"
+    "$cfg/systemd/user/plasma-plasmashell.service.d/clock-format.conf"
+    "$cfg/environment.d/50-nvidia-video.conf"
 )
 added_paths=(
-    "$data/kwin/effects/cubeswitch" "$data/kwin/effects/zoomdesktop" "$data/kwin/effects/kwin6_effect_glitch"
-    "$data/kwin/tabbox/funstormwindowcube"
-    "$data/kwin/scripts/krohnkite" "$data/plasma/plasmoids/funstorm.workspaces"
+    "$data/kwin/effects/cubeswitch" "$data/kwin/effects/zoomdesktop" "$data/kwin/effects/glassgrid"
+    "$data/kwin/effects/kwin4_effect_geometry_change"
+    "$data/kwin/scripts/krohnkite" "$data/kwin/scripts/funstorm-carry"
+    "$data/plasma/desktoptheme/LinPixel-Glass"
+    "$data/plasma/plasmoids/funstorm.workspaces" "$data/plasma/plasmoids/funstorm.hiddenwindows"
     "$data/plasma/wallpapers/funstorm.reveal" "$data/plasma/plasmoids/org.kde.desktopcontainment"
-    "$data/color-schemes/Vantablack.colors" "$data/funstorm-vantablack"
+    "$data/color-schemes/BreezeDarkTint.colors" "$data/funstorm-vantablack"
     "$bindir/vantablack-wallpaper" "$bindir/vantablack-wallpaper-set" "$bindir/desktop-dblclick-patch"
     "$data/applications/vantablack-wallpaper.desktop" "$cfg/autostart/desktop-dblclick-patch.desktop"
-    "$data/kwin/effects/glassgrid" "$data/kwin/scripts/funstorm-carry" "$data/plasma/plasmoids/funstorm.hiddenwindows"
-    "$cfg/Kvantum/FunGlass" "$bindir/linpixel-restart" "$bindir/reactivate-shortcuts"
+    "$cfg/Kvantum/FunGlass" "$bindir/linpixel-restart" "$bindir/reactivate-shortcuts" "$bindir/kwin-dimming-resume-guard"
+    "$cfg/systemd/user/kwin-dimming-resume-guard.service"
+    "$cfg/systemd/user/plasma-plasmashell.service.d/clock-format.conf"
+    "$cfg/environment.d/50-nvidia-video.conf"
     "$bindir/linpixel" "$data/plasma/plasmoids/io.linpixel.clipboardhost" "$data/applications/linpixel.desktop"
     "$bindir/burnit"
 )
@@ -67,12 +76,15 @@ if [ "${undo:-0}" -eq 1 ]; then
     last="$(ls -1d "$state"/backup-* 2>/dev/null | tail -1)"
     [ -n "$last" ] || die "nothing to undo"
     say "Restoring configs from $last"
+    run systemctl --user disable --now kwin-dimming-resume-guard.service >/dev/null 2>&1 || true
+    run systemctl --user disable burnit-sweep.service >/dev/null 2>&1 || true
     while IFS= read -r f; do
         rel="${f#"$HOME"/}"
         if [ -e "$last/home/$rel" ]; then run mkdir -p "$(dirname "$f")"; run cp -a "$last/home/$rel" "$f"
         else run rm -f "$f"; fi
     done < "$last/files"
     for p in "${added_paths[@]}"; do [ -e "$p" ] && run rm -rf "$p"; done
+    run systemctl --user daemon-reload >/dev/null 2>&1 || true
     say "Restart the session (log out and in) to finish undoing."
     exit 0
 fi
@@ -107,13 +119,15 @@ keycode() {
             Meta) code=$((code | 0x10000000)) ;; Ctrl) code=$((code | 0x04000000)) ;;
             Alt) code=$((code | 0x08000000)) ;;  Shift) code=$((code | 0x02000000)) ;;
             Tab) code=$((code | 0x01000001)) ;;  Return) code=$((code | 0x01000004)) ;;
+            Esc|Escape) code=$((code | 0x01000000)) ;;
             Space) code=$((code | 0x20)) ;;     Left) code=$((code | 0x01000012)) ;;
             Up) code=$((code | 0x01000013)) ;;  Right) code=$((code | 0x01000014)) ;;
             Down) code=$((code | 0x01000015)) ;; PgUp) code=$((code | 0x01000016)) ;;
             PgDown) code=$((code | 0x01000017)) ;; Screensaver) code=$((code | 0x010000ba)) ;;
+            Period|'.') code=$((code | 0x2e)) ;; Comma|',') code=$((code | 0x2c)) ;;
             F[1-9]|F1[0-2]) code=$((code | (0x01000030 + ${part#F} - 1))) ;;
             [A-Z0-9]) code=$((code | $(printf '%d' "'$part"))) ;;
-            '!'|'@'|'#'|'$'|'%') code=$((code | $(printf '%d' "'$part"))) ;;
+            '!'|'@'|'#'|'$'|'%'|'^'|'&'|'*'|'(') code=$((code | $(printf '%d' "'$part"))) ;;
             *) die "unknown key in shortcut: $spec" ;;
         esac
     done
@@ -134,7 +148,7 @@ shortcut() {
 # ---------------------------------------------------------------- steps
 step_packages() {
     say "Packages"
-    local repo_pkgs=(inter-font ttf-jetbrains-mono-nerd qt6-declarative plasma5support kdeplasma-addons python-dbus ffmpeg
+    local repo_pkgs=(inter-font ttf-jetbrains-mono-nerd qt6-declarative plasma5support kdeplasma-addons python-dbus python-gobject ffmpeg
         kvantum cava
         # linPixel (the notch) build and runtime
         base-devel qt6-base qt6-svg qt6-multimedia qt6-wayland layer-shell-qt kirigami kglobalaccel kwindowsystem
@@ -153,12 +167,14 @@ step_packages() {
 }
 
 step_files() {
-    say "Effects, widgets, wallpaper plugin, scripts"
-    run mkdir -p "$data/kwin/effects" "$data/kwin/tabbox" "$data/kwin/scripts" "$data/plasma/plasmoids" "$data/plasma/wallpapers" \
-        "$data/color-schemes" "$data/funstorm-vantablack" "$data/applications" "$cfg/autostart" "$bindir" "$cfg/inputactions"
-    run cp -r "$repo/kwin/effects/cubeswitch" "$repo/kwin/effects/zoomdesktop" "$repo/kwin/effects/glassgrid" "$data/kwin/effects/"
-    run rm -rf "$data/kwin/tabbox/funstormwindowcube"
-    run cp -r "$repo/kwin/tabbox/funstormwindowcube" "$data/kwin/tabbox/"
+    say "Effects, themes, widgets, wallpaper plugin, scripts"
+    run mkdir -p "$data/kwin/effects" "$data/kwin/scripts" "$data/plasma/desktoptheme" "$data/plasma/plasmoids" \
+        "$data/plasma/wallpapers" "$data/color-schemes" "$data/funstorm-vantablack" "$data/applications" \
+        "$cfg/autostart" "$bindir" "$cfg/inputactions" "$cfg/systemd/user/plasma-plasmashell.service.d"
+    run rm -rf "$data/kwin/effects/cubeswitch" "$data/kwin/effects/zoomdesktop" \
+        "$data/kwin/effects/glassgrid" "$data/kwin/effects/kwin4_effect_geometry_change"
+    run cp -r "$repo/kwin/effects/cubeswitch" "$repo/kwin/effects/zoomdesktop" \
+        "$repo/kwin/effects/glassgrid" "$repo/kwin/effects/kwin4_effect_geometry_change" "$data/kwin/effects/"
     run rm -rf "$data/kwin/scripts/funstorm-carry"
     run cp -r "$repo/kwin/scripts/funstorm-carry" "$data/kwin/scripts/"
     # Krohnkite: copy the packaged script and lay the Vantablack popup + icons over it
@@ -172,30 +188,34 @@ step_files() {
     else
         warn "Krohnkite not installed (kwin-scripts-krohnkite-git); tiling is skipped"
     fi
+    run rm -rf "$data/plasma/desktoptheme/LinPixel-Glass"
+    run cp -r "$repo/plasma/desktoptheme/LinPixel-Glass" "$data/plasma/desktoptheme/"
     run rm -rf "$data/plasma/plasmoids/funstorm.workspaces" "$data/plasma/plasmoids/funstorm.hiddenwindows"
     run cp -r "$repo/plasma/plasmoids/funstorm.workspaces" "$repo/plasma/plasmoids/funstorm.hiddenwindows" "$data/plasma/plasmoids/"
     run mkdir -p "$cfg/Kvantum"; run rm -rf "$cfg/Kvantum/FunGlass"
     run cp -r "$repo/kvantum/FunGlass" "$cfg/Kvantum/"
+    run rm -rf "$data/plasma/wallpapers/funstorm.reveal"
     run cp -r "$repo/plasma/wallpapers/funstorm.reveal" "$data/plasma/wallpapers/"
-    run cp "$repo/plasma/color-schemes/Vantablack.colors" "$data/color-schemes/"
+    run cp "$repo/plasma/color-schemes/BreezeDarkTint.colors" "$data/color-schemes/"
+    run cp "$repo/darkly/darklyrc" "$cfg/darklyrc"
     run cp "$repo/share/picker/picker.qml" "$repo/plasma/panel/vantablack-menu.svg" "$data/funstorm-vantablack/"
     run install -m 755 "$repo/bin/vantablack-wallpaper" "$repo/bin/vantablack-wallpaper-set" \
-        "$repo/bin/desktop-dblclick-patch" "$repo/bin/linpixel-restart" "$repo/bin/reactivate-shortcuts" "$bindir/"
+        "$repo/bin/desktop-dblclick-patch" "$repo/bin/linpixel-restart" "$repo/bin/reactivate-shortcuts" \
+        "$repo/bin/kwin-dimming-resume-guard" "$bindir/"
+    run install -Dm644 "$repo/systemd/user/kwin-dimming-resume-guard.service" \
+        "$cfg/systemd/user/kwin-dimming-resume-guard.service"
+    run install -Dm644 "$repo/systemd/user/plasma-plasmashell.service.d/clock-format.conf" \
+        "$cfg/systemd/user/plasma-plasmashell.service.d/clock-format.conf"
+    run systemctl --user daemon-reload
+    run systemctl --user enable --now kwin-dimming-resume-guard.service
+    if [ -e /usr/lib/dri/nvidia_drv_video.so ]; then
+        run install -Dm644 "$repo/environment.d/50-nvidia-video.conf" "$cfg/environment.d/50-nvidia-video.conf"
+    fi
     [ -f "$cfg/inputactions/config.yaml" ] && ! ask "Replace your InputActions gesture config?" || \
         run cp "$repo/inputactions/config.yaml" "$cfg/inputactions/config.yaml"
     if have ghostty || [ -d "$cfg/ghostty" ]; then
         ask "Install the Ghostty config (Vantablack colours)?" && {
             run mkdir -p "$cfg/ghostty"; run cp "$repo/ghostty/config" "$repo/ghostty/vantablack.conf" "$cfg/ghostty/"; }
-    fi
-    # Glitch close animation from Burn My Windows (GPL-3.0), fetched from its release
-    if [ ! -d "$data/kwin/effects/kwin6_effect_glitch" ] && ask "Download the Glitch close animation (Burn My Windows)?"; then
-        local tmp; tmp="$(mktemp -d)"
-        if run curl -fsSL -o "$tmp/bmw.tar.gz" \
-            https://github.com/Schneegans/Burn-My-Windows/releases/latest/download/burn_my_windows_kwin6.tar.gz; then
-            run tar -xzf "$tmp/bmw.tar.gz" -C "$tmp"
-            run cp -r "$tmp/kwin6_effect_glitch" "$data/kwin/effects/"
-        else warn "could not download Burn My Windows; skipping Glitch"; fi
-        rm -rf "$tmp"
     fi
     # wallpaper picker: Meta+Ctrl+Space and the "Wallpaper Picker" app entry
     if [ "$dry" -eq 0 ]; then
@@ -222,13 +242,17 @@ EOF
 }
 
 step_look() {
-    say "Colours, icons, fonts, window style"
-    have plasma-apply-colorscheme && run plasma-apply-colorscheme Vantablack
-    have plasma-apply-desktoptheme && run plasma-apply-desktoptheme default
-    [ -d /usr/share/icons/Colloid-Grey-Dark ] && run /usr/lib/plasma-changeicons Colloid-Grey-Dark
+    say "Colours, Plasma theme, icons, fonts, window style"
+    have plasma-apply-colorscheme && run plasma-apply-colorscheme --accent-color "#686b6f" BreezeDarkTint
+    have plasma-apply-desktoptheme && run plasma-apply-desktoptheme LinPixel-Glass
+    [ -d /usr/share/icons/Colloid-Dark ] && run /usr/lib/plasma-changeicons Colloid-Dark
     have plasma-apply-cursortheme && run plasma-apply-cursortheme breeze_cursors
     kw kdeglobals KDE widgetStyle Darkly
     kw kdeglobals KDE AutomaticLookAndFeel false
+    kw kdeglobals KDE contrast 4
+    kw kdeglobals KDE frameContrast 0.2
+    kw kdeglobals KDE AnimationDurationFactor 1.0
+    kw kdeglobals Sounds Enable false
     kw kdeglobals General font "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium"
     kw kdeglobals General menuFont "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     kw kdeglobals General toolBarFont "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
@@ -237,8 +261,9 @@ step_look() {
     kw kdeglobals WM activeFont "Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium"
     kw kwinrc org.kde.kdecoration2 library org.kde.darkly
     kw kwinrc org.kde.kdecoration2 theme Darkly
-    kw kwinrc org.kde.kdecoration2 BorderSize Normal
-    kw kwinrc TabBox LayoutName funstormwindowcube
+    kw kwinrc org.kde.kdecoration2 BorderSize Tiny
+    kw kwinrc org.kde.kdecoration2 BorderSizeAuto false
+    kw kwinrc org.kde.kdecoration2 ButtonsOnLeft SBF
 }
 
 step_glass() {
@@ -311,6 +336,12 @@ step_kwin() {
     kw kwinrc Windows ClickRaise true
     kw kwinrc Windows FocusStealingPreventionLevel 1
     kw kwinrc Windows RollOverDesktops true
+    kw kwinrc Windows ElectricBorders 1
+    kw kwinrc Windows ElectricBorderDelay 250
+    kw kwinrc Effect-overview BorderActivate 9
+    kw kwinrc NightColor Active true
+    kw kwinrc NightColor Mode Constant
+    kw kwinrc NightColor NightTemperature 4100
     # 5 desktops in one column: KWin's own horizontal touchpad swipes then do nothing
     local n
     n="$(qdbus6 org.kde.KWin /VirtualDesktopManager org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager count 2>/dev/null || echo 5)"
@@ -320,12 +351,12 @@ step_kwin() {
     done
     run qdbus6 org.kde.KWin /VirtualDesktopManager org.freedesktop.DBus.Properties.Set org.kde.KWin.VirtualDesktopManager rows 5 >/dev/null || true
     kw kwinrc Desktops Rows 5
-    # Krohnkite: monocle first (every window opens full screen), then spiral (dwindle) and
+    # Krohnkite: spiral (dwindle) first, then monocle (every window opens full screen) and
     # columns (scrolling); Meta+Ctrl+L cycles. No gaps.
     local K=Script-krohnkite l
     for l in tile threeColumn quarter stacked spread floating stair binaryTree cascade; do kw kwinrc $K "${l}LayoutEnabled" false; done
-    kw kwinrc $K monocleLayoutEnabled true; kw kwinrc $K monocleLayoutOrder 1
-    kw kwinrc $K spiralLayoutEnabled true;  kw kwinrc $K spiralLayoutOrder 2
+    kw kwinrc $K spiralLayoutEnabled true;  kw kwinrc $K spiralLayoutOrder 1
+    kw kwinrc $K monocleLayoutEnabled true; kw kwinrc $K monocleLayoutOrder 2
     kw kwinrc $K columnsLayoutEnabled true; kw kwinrc $K columnsLayoutOrder 3
     for l in screenGapLeft screenGapRight screenGapTop screenGapBottom screenGapBetween tileLayoutGap; do kw kwinrc $K "$l" 0; done
     kw kwinrc $K notificationDuration 700
@@ -336,24 +367,34 @@ step_kwin() {
     kw kwinrc Plugins glassgridEnabled true
     kw kwinrc Plugins funstorm-carryEnabled true
     kw kwinrc Plugins kwin_gesturesEnabled true
+    kw kwinrc Plugins kwin4_effect_geometry_changeEnabled true
+    kw kwinrc Plugins eyeonscreenEnabled true
+    kw kwinrc Plugins magiclampEnabled true
+    kw kwinrc Plugins wobblywindowsEnabled true
+    kw kwinrc Plugins blurEnabled false
     kw kwinrc Plugins slideEnabled false
     kw kwinrc Plugins fadedesktopEnabled false
     kw kwinrc Plugins overviewEnabled false
     kw kwinrc Plugins windowviewEnabled false
     kw kwinrc Plugins scaleEnabled false
-    kw kwinrc Plugins blurEnabled true
-    kw kwinrc Plugins magiclampEnabled true
-    [ -d "$data/kwin/effects/kwin6_effect_glitch" ] && kw kwinrc Plugins kwin6_effect_glitchEnabled true
-    # window rules: windows never open maximized (tiling skips maximized ones); Telegram can't steal focus
+    kw kwinrc Plugins squashEnabled false
+    kw kwinrc Plugins translucencyEnabled false
+    kw kwinrc Plugins windowapertureEnabled false
+    kw kwinrc Plugins zoomEnabled false
+    # window rules: Firefox PiP stays on top; windows never open maximized (tiling skips maximized ones); Telegram can't steal focus
     if [ "$dry" -eq 0 ]; then
         local order
         order="$(kreadconfig6 --file kwinrulesrc --group General --key Order 2>/dev/null || true)"
-        for r in funstorm-no-maximize funstorm-telegram-no-steal; do
+        for r in funstorm-firefox-pip funstorm-no-maximize funstorm-telegram-no-steal; do
             [[ ",$order," == *",$r,"* ]] || order="${order:+$order,}$r"
         done
         kw kwinrulesrc General Order "$order"
         kw kwinrulesrc General count "$(tr ',' '\n' <<< "$order" | grep -c .)"
     fi
+    kw kwinrulesrc funstorm-firefox-pip Description "Firefox PiP"
+    kw kwinrulesrc funstorm-firefox-pip above true;           kw kwinrulesrc funstorm-firefox-pip aboverule 2
+    kw kwinrulesrc funstorm-firefox-pip title "Picture-in-Picture"; kw kwinrulesrc funstorm-firefox-pip titlematch 1
+    kw kwinrulesrc funstorm-firefox-pip wmclass firefox;      kw kwinrulesrc funstorm-firefox-pip wmclassmatch 1
     kw kwinrulesrc funstorm-no-maximize Description "No maximize (tiling; use Meta+F for fullscreen)"
     kw kwinrulesrc funstorm-no-maximize maximizehoriz false; kw kwinrulesrc funstorm-no-maximize maximizehorizrule 2
     kw kwinrulesrc funstorm-no-maximize maximizevert false;  kw kwinrulesrc funstorm-no-maximize maximizevertrule 2
@@ -362,7 +403,7 @@ step_kwin() {
     kw kwinrulesrc funstorm-telegram-no-steal wmclass telegram; kw kwinrulesrc funstorm-telegram-no-steal wmclassmatch 2
     kw kwinrulesrc funstorm-telegram-no-steal fsplevel 3;       kw kwinrulesrc funstorm-telegram-no-steal fsplevelrule 2
     run qdbus6 org.kde.KWin /KWin reconfigure >/dev/null
-    for e in cubeswitch zoomdesktop glassgrid kwin_gestures; do run qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$e" >/dev/null || true; done
+    for e in cubeswitch zoomdesktop glassgrid kwin_gestures kwin4_effect_geometry_change; do run qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$e" >/dev/null || true; done
 }
 
 step_shortcuts() {
@@ -394,22 +435,44 @@ step_shortcuts() {
     shortcut $K $F "Window Quick Tile Bottom" "Quick Tile Window to the Bottom"
     shortcut $K $F "Edit Tiles" "Toggle Tiles Editor"
     shortcut $K $F KrohnkiteToggleFloat "Krohnkite: Toggle Float" Meta+T
+    shortcut $K $F KrohnkiteFloatAll "Krohnkite: Toggle Float All" Meta+Shift+F
     shortcut $K $F KrohnkiteNextLayout "Krohnkite: Next Layout" Meta+Ctrl+L
     shortcut $K $F KrohnkitePreviousLayout "Krohnkite: Previous Layout"
     shortcut $K $F KrohnkiteMonocleLayout "Krohnkite: Select Layout - Monocle"
     shortcut $K $F KrohnkiteTileLayout "Krohnkite: Select Layout - Tile"
+    shortcut $K $F KrohnkiteIncrease "Krohnkite: Increase" Meta+I
     shortcut $K $F KrohnkiteDecrease "Krohnkite: Decrease"
     shortcut $K $F KrohnkiteFocusLeft "Krohnkite: Focus Left" Meta+Alt+H
     shortcut $K $F KrohnkiteFocusDown "Krohnkite: Focus Down" Meta+Alt+J
     shortcut $K $F KrohnkiteFocusUp "Krohnkite: Focus Up" Meta+Alt+K
     shortcut $K $F KrohnkiteFocusRight "Krohnkite: Focus Right" Meta+Alt+L
+    shortcut $K $F KrohnkiteFocusNext "Krohnkite: Focus Next" Meta+Period
+    shortcut $K $F KrohnkiteFocusPrev "Krohnkite: Focus Previous" Meta+Comma
+    shortcut $K $F KrohnkiteShiftLeft "Krohnkite: Move Left" Meta+Shift+H
+    shortcut $K $F KrohnkiteShiftDown "Krohnkite: Move Down/Next" Meta+Shift+J
+    shortcut $K $F KrohnkiteShiftUp "Krohnkite: Move Up/Prev" Meta+Shift+K
+    shortcut $K $F KrohnkiteShiftRight "Krohnkite: Move Right" Meta+Shift+L
+    shortcut $K $F KrohnkiteRotate "Krohnkite: Rotate" Meta+R
+    shortcut $K $F KrohnkiteRotatePart "Krohnkite: Rotate Part" Meta+Shift+R
+    shortcut $K $F KrohnkiteSetMaster "Krohnkite: Set master" Meta+Return
     shortcut $K $F KrohnkiteShrinkWidth "Krohnkite: Shrink Width" Meta+Ctrl+Left
     shortcut $K $F KrohnkitegrowWidth "Krohnkite: Grow Width" Meta+Ctrl+Right
     shortcut $K $F KrohnkiteShrinkHeight "Krohnkite: Shrink Height" Meta+Ctrl+Up
     shortcut $K $F KrohnkiteGrowHeight "Krohnkite: Grow Height" Meta+Ctrl+Down
+    shortcut $K $F MinimizeAll "Minimize all windows" Meta+Shift+D
+    shortcut $K $F minimizeAllOthers "Minimize all other windows" Meta+Shift+O
     shortcut ksmserver "Session Management" "Lock Session" "Lock Session" Screensaver Meta+L
+    shortcut ksmserver "Session Management" "Log Out" "Show Logout Screen" Meta+Esc
     shortcut "KDE Keyboard Layout Switcher" "Keyboard Layout Switcher" "Switch to Next Keyboard Layout" "Switch to Next Keyboard Layout"
     shortcut "KDE Keyboard Layout Switcher" "Keyboard Layout Switcher" "Switch to Last-Used Keyboard Layout" "Switch to Last-Used Keyboard Layout"
+    if ask "Configure US + Russian keyboard layout (Left Alt + Left Shift)?"; then
+        kw kxkbrc Layout Use true
+        kw kxkbrc Layout LayoutList "us,ru"
+        kw kxkbrc Layout VariantList ","
+        kw kxkbrc Layout DisplayNames ","
+        kw kxkbrc Layout Options "grp:lalt_lshift_toggle"
+        kw kxkbrc Layout ResetOldOptions true
+    fi
     shortcut vantablack-wallpaper.desktop "Wallpaper Picker" _launch "Launch Wallpaper Picker" Meta+Ctrl+Space
     if [ -f /usr/share/applications/org.kde.konsole.desktop ]; then
         shortcut org.kde.konsole.desktop Konsole _launch Konsole Meta+Space
@@ -417,25 +480,15 @@ step_shortcuts() {
 }
 
 step_panel() {
-    say "Panels"
-    local js layout=glass r
-    if [ "$yes" -eq 0 ] && [ "$dry" -eq 0 ]; then
-        read -r -p "Panels: [g]lass bubbles (left: desktops, right: hidden windows), [t]op bar, or [s]kip? [G/t/s] " r
-        case "$r" in [Tt]*) layout=top ;; [Ss]*) return 0 ;; esac
-    fi
+    say "Panels (two clear-glass bubbles: workspaces on the left, hidden windows on the right)"
+    ask "Replace your Plasma panels with the two glass bubbles?" || return 0
+    local js
     js="$(mktemp)"
-    if [ "$layout" = glass ]; then
-        {
-            printf 'var glassLeft = %s;\n' "$(cat "$repo/plasma/panel/glass-left.json")"
-            printf 'var glassRight = %s;\n' "$(cat "$repo/plasma/panel/glass-right.json")"
-            sed "s|@MENU_ICON@|$data/funstorm-vantablack/vantablack-menu.svg|" "$repo/plasma/panel/glass-layout.js"
-        } > "$js"
-    else
-        {
-            printf 'var colorizer = %s;\n' "$(cat "$repo/plasma/panel/colorizer.json")"
-            sed "s|@MENU_ICON@|$data/funstorm-vantablack/vantablack-menu.svg|" "$repo/plasma/panel/layout.js"
-        } > "$js"
-    fi
+    {
+        printf 'var glassLeft = %s;\n' "$(cat "$repo/plasma/panel/glass-left.json")"
+        printf 'var glassRight = %s;\n' "$(cat "$repo/plasma/panel/glass-right.json")"
+        sed "s|@MENU_ICON@|$data/funstorm-vantablack/vantablack-menu.svg|" "$repo/plasma/panel/glass-layout.js"
+    } > "$js"
     run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$js")" >/dev/null
     rm -f "$js"
 }

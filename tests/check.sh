@@ -33,7 +33,7 @@ if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
 else echo "  skip (needs a Plasma session)"; fi
 
 echo "personal data"
-if grep -rInE '/home/[a-z]|[A-Za-z0-9._%+-]+@(gmail|yandex|mail)\.' --exclude-dir=.git --exclude=check.sh . | grep -v 'SPDX-FileCopyrightText' | grep -vE '/home/(tester|burnit)\b' ; then
+if grep -rInE '/home/[a-z]|[A-Za-z0-9._%+-]+@(gmail|yandex|mail)\.' --exclude-dir=.git --exclude=check.sh . | grep -v 'SPDX-FileCopyrightText' | grep -v '"Email": "peter.fajdiga@gmail.com"' | grep -vE '/home/(tester|burnit)\b' ; then
     bad "personal paths or e-mail found above"
 else ok "no personal paths or e-mail"; fi
 

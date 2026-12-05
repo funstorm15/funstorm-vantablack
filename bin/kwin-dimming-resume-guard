@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Reset stuck KWin output dimming after suspend resume or screen unlock.
+
+Workaround for KDE PowerDevil DimDisplay leaving KWin's per-output dimming
+multiplier (e.g. 30%) applied after idle -> screen off -> suspend -> resume.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+
+from gi.repository import Gio, GLib
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+OUTPUT_RE = re.compile(r"^Output:\s+\d+\s+(\S+)")
+DIMMING_RE = re.compile(r"Brightness control:\s+supported,.*?\bdimming to (\d+)%")
+
+
+def find_dimmed_outputs() -> list[tuple[str, int]]:
+    """Return [(output_name, dimming_pct), ...] for outputs with dimming != 100."""
+    res = subprocess.run(
+        ["kscreen-doctor", "-o"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    if res.returncode != 0:
+        print(f"kscreen-doctor -o failed: {res.stderr.strip()}", file=sys.stderr)
+        return []
+
+    dimmed: list[tuple[str, int]] = []
+    current_output: str | None = None
+    for raw_line in res.stdout.splitlines():
+        line = ANSI_RE.sub("", raw_line).strip()
+        m_out = OUTPUT_RE.match(line)
+        if m_out:
+            current_output = m_out.group(1)
+            continue
+        if current_output:
+            m_dim = DIMMING_RE.search(line)
+            if m_dim:
+                pct = int(m_dim.group(1))
+                if pct != 100:
+                    dimmed.append((current_output, pct))
+    return dimmed
+
+
+def reset_stuck_dimming(reason: str) -> bool:
+    """Reset any output with dimming != 100 back to 100. Returns False for GLib.timeout_add."""
+    try:
+        dimmed = find_dimmed_outputs()
+    except Exception as exc:
+        print(f"[{reason}] Failed to inspect outputs: {exc}", file=sys.stderr)
+        return False
+
+    if not dimmed:
+        return False
+
+    args = ["kscreen-doctor"] + [f"output.{name}.dimming.100" for name, _ in dimmed]
+    desc = ", ".join(f"{name}={pct}%" for name, pct in dimmed)
+    print(f"[{reason}] Resetting stuck dimming ({desc}) -> 100%", flush=True)
+    res = subprocess.run(args, capture_output=True, text=True, timeout=10)
+    if res.returncode != 0:
+        print(f"[{reason}] kscreen-doctor failed: {res.stderr.strip()}", file=sys.stderr)
+    return False
+
+
+def on_prepare_for_sleep(_conn, _sender, _path, _iface, _signal, params, _user_data):
+    preparing = params.unpack()[0]
+    if not preparing:
+        GLib.timeout_add(1500, reset_stuck_dimming, "resume+1.5s")
+        GLib.timeout_add(3500, reset_stuck_dimming, "resume+3.5s")
+
+
+def on_screensaver_active_changed(_conn, _sender, _path, _iface, _signal, params, _user_data):
+    active = params.unpack()[0]
+    if not active:
+        GLib.timeout_add(500, reset_stuck_dimming, "unlock+0.5s")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="Check and reset once, then exit.")
+    args = parser.parse_args()
+
+    if args.once:
+        reset_stuck_dimming("manual")
+        return 0
+
+    sys_bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    sys_bus.signal_subscribe(
+        "org.freedesktop.login1",
+        "org.freedesktop.login1.Manager",
+        "PrepareForSleep",
+        "/org/freedesktop/login1",
+        None,
+        Gio.DBusSignalFlags.NONE,
+        on_prepare_for_sleep,
+        None,
+    )
+
+    sess_bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    sess_bus.signal_subscribe(
+        None,
+        "org.freedesktop.ScreenSaver",
+        "ActiveChanged",
+        None,
+        None,
+        Gio.DBusSignalFlags.NONE,
+        on_screensaver_active_changed,
+        None,
+    )
+
+    reset_stuck_dimming("startup")
+    print("Listening for resume and unlock events...", flush=True)
+    GLib.MainLoop().run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
