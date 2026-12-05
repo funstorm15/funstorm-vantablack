@@ -1,5 +1,5 @@
-// Glass split panels: a bubble on the left (workspaces; the AppGrid menu stays on Alt+F1 but is
-// hidden) and one on the right (hidden windows). Both hide when a window covers them.
+// Glass split panels: a bubble on the left (workspaces; the AppGrid menu is kept but hidden and has
+// no shortcut, since a shortcut would leave the hiding panel stuck open) and one on the right (hidden windows). Both hide when a window covers them.
 // `glassLeft` / `glassRight` (Panel Colorizer settings) are prepended by install.sh.
 panels().forEach(function (old) { old.remove(); });
 

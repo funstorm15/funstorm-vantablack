@@ -68,7 +68,7 @@ Before changing anything the installer copies your KDE configs to `~/.local/stat
 | `kwin` | focus, 5 desktops, tiling layouts, effects, window rules |
 | `shortcuts` | the table below |
 | `panel` | glass bubbles (default) or the classic top bar |
-| `notch` | builds linPixel from `linpixel/`, autostarts it, `Meta` → its launcher, AppGrid menu → `Alt+F1` |
+| `notch` | builds linPixel from `linpixel/`, autostarts it, `Meta` and `Alt+F1` → its launcher (the AppGrid menu gets no key, so the hiding panel can't get stuck open) |
 | `burnit` | builds Burn-It from `burn-it/`, installs it and its boot-time sweep |
 | `wallpaper`, `login`, `splash` | wallpaper, SDDM theme, Plymouth timing |
 
@@ -76,7 +76,7 @@ Before changing anything the installer copies your KDE configs to `~/.local/stat
 
 | Keys | Action |
 |---|---|
-| `Meta` | app launcher (linPixel); `Alt+F1` the AppGrid menu |
+| `Meta` or `Alt+F1` | app launcher (linPixel) |
 | `Meta+G` | Glass Grid: all windows; `Tab` this desktop ⇄ all desktops, arrows + `Enter` to pick, `Delete` closes, `Esc` |
 | `Alt+1…5` | cube to desktop 1–5 (while dragging a window: the window comes along) |
 | `Alt+Tab` | cube; `Tab` again turns further, release `Alt` to enter |
@@ -174,7 +174,7 @@ cd funstorm-vantablack
 
 Шаги установщика: `packages files look glass kwin shortcuts panel notch burnit wallpaper login splash` (любой набор через `--only`). Каждая часть лежит в своей папке: `linpixel/`, `burn-it/`, `kwin/`, `plasma/`, `kvantum/`, `bin/`.
 
-Горячие клавиши — в [таблице выше](#shortcuts). Главное: `Meta` — лаунчер, `Meta+G` — все окна, `Alt+1…5` — куб, `Meta+Shift+1…5` — перенести окно, `Alt+F1` — меню AppGrid.
+Горячие клавиши — в [таблице выше](#shortcuts). Главное: `Meta` — лаунчер, `Meta+G` — все окна, `Alt+1…5` — куб, `Meta+Shift+1…5` — перенести окно. `Alt+F1` тоже открывает лаунчер.
 
 Если горячие клавиши перестали работать: `reactivate-shortcuts kwin linpixel`.
 

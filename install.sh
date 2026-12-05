@@ -461,10 +461,12 @@ X-KDE-autostart-phase=2
 Terminal=false
 EOF
     fi
-    shortcut linpixel linPixel launcher "Open app launcher" Meta
+    shortcut linpixel linPixel launcher "Open app launcher" Meta Alt+F1
     shortcut linpixel linPixel toggle "Toggle linPixel panel" Ctrl+Alt+N
     shortcut linpixel linPixel clipboard "Open clipboard history" Ctrl+Alt+V
-    shortcut plasmashell plasmashell "activate application launcher" "Activate Application Launcher" Alt+F1
+    # No key for the AppGrid menu: it sits in a hiding panel, and Plasma keeps a hiding panel shown
+    # after a widget's shortcut until that widget collapses, which AppGrid's own window never does.
+    shortcut plasmashell plasmashell "activate application launcher" "Activate Application Launcher"
     run "$bindir/linpixel-restart" >/dev/null 2>&1 || true
 }
 
