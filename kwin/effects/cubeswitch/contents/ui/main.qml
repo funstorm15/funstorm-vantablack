@@ -1,6 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2022 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
-    Modified for FunStorm Vantablack: jump to desktop N, Alt+Tab with release-to-enter, retargeting.
+    Cube task switcher for FunStorm Vantablack by uckix (https://github.com/uckix): jump to desktop N,
+    Alt+Tab with release-to-enter, retargeting. Drag-to-carry a window by FunStorm.
 
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
@@ -68,10 +69,25 @@ KWinComponents.SceneEffect {
         }
     }
 
+    // While a window is being dragged the cube would take over the screen and drop the window.
+    // Switch plainly instead: KWin carries the dragged window to the new desktop, and letting
+    // go of the mouse leaves it there.
+    function dragging() {
+        const w = KWinComponents.Workspace.activeWindow;
+        return !!(w && w.move);
+    }
+
     function jumpTo(i) {
         const desktops = KWinComponents.Workspace.desktops;
         if (i >= desktops.length) return;
         const d = desktops[i];
+        if (dragging()) {
+            const w = KWinComponents.Workspace.activeWindow;
+            KWinComponents.Workspace.currentDesktop = d;
+            if (w && !w.onAllDesktops) w.desktops = [d];
+            altHold = false;
+            return;
+        }
         const busy = activated || deactivateTimer.running;
         if (d === KWinComponents.Workspace.currentDesktop && !busy) return;
         // a new press interrupts whatever the cube is doing and retargets immediately
