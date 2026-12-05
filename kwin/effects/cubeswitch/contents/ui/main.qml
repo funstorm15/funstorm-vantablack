@@ -1,7 +1,7 @@
 /*
     SPDX-FileCopyrightText: 2022 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
-    Cube task switcher for FunStorm Vantablack by uckix (https://github.com/uckix): jump to desktop N,
-    Alt+Tab with release-to-enter, retargeting. Drag-to-carry a window by FunStorm.
+    Modified for FunStorm Vantablack: jump to desktop N, Alt+Tab with release-to-enter, retargeting,
+    and a dragged window comes along to the new desktop.
 
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
