@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Re-register every global shortcut of the given kglobalaccel components (e.g. kwin linpixel).
+Use when shortcuts stop firing, for example after a test kwin_wayland exited."""
+import subprocess, ast, re, sys
+def call(path, method, *args):
+    return subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", path, "--method", method, *args], capture_output=True, text=True, timeout=10)
+n = 0
+for comp in sys.argv[1:]:
+    out = call("/component/" + comp, "org.kde.kglobalaccel.Component.allShortcutInfos").stdout
+    # entries look like ('actionName', 'friendly', 'compName', 'compFriendly', 'context', 'contextFriendly', [keys], [defaults])
+    for m in re.finditer(r"\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'", out):
+        act, fr, cn, cfr = m.groups()
+        aid = "[" + ", ".join(repr(x) for x in (cn, act, cfr, fr)) + "]"
+        call("/kglobalaccel", "org.kde.KGlobalAccel.doRegister", aid)
+        r = call("/kglobalaccel", "org.kde.KGlobalAccel.setShortcut", aid, "@ai []", "2")
+        n += 1
+        if r.returncode: print("fail", act, r.stderr.strip()[:100])
+print("reactivated", n)

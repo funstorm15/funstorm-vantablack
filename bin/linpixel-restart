@@ -1,0 +1,7 @@
+#!/bin/sh
+# Restart the linPixel notch with the Plasma session environment (like autostart does).
+systemctl --user stop linpixel-session.service 2>/dev/null
+pkill -x linpixel 2>/dev/null; sleep 0.5
+exec systemd-run --user --unit=linpixel-session --description="linPixel Glass Notch" -p Restart=on-failure \
+  -E XDG_CURRENT_DESKTOP=KDE -E KDE_FULL_SESSION=true -E KDE_SESSION_VERSION=6 -E KDE_SESSION_UID="$(id -u)" \
+  -E DESKTOP_SESSION=plasma -E XDG_SESSION_DESKTOP=KDE -E LANG="${LANG:-en_US.UTF-8}" "$HOME/.local/bin/linpixel"
