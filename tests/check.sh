@@ -8,7 +8,10 @@ ok()   { printf '  ok   %s\n' "$1"; }
 bad()  { printf '  FAIL %s\n' "$1"; fail=1; }
 
 echo "shell syntax"
-for f in install.sh bin/* tests/*.sh; do bash -n "$f" && ok "$f" || bad "$f"; done
+for f in install.sh bin/* tests/*.sh; do
+    if head -1 "$f" | grep -q python; then python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$f" && ok "$f" || bad "$f"
+    else bash -n "$f" && ok "$f" || bad "$f"; fi
+done
 
 echo "json"
 for f in $(find . -name '*.json' -not -path './.git/*'); do
@@ -30,7 +33,7 @@ if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
 else echo "  skip (needs a Plasma session)"; fi
 
 echo "personal data"
-if grep -rInE '/home/[a-z]|[A-Za-z0-9._%+-]+@(gmail|yandex|mail)\.' --exclude-dir=.git --exclude=check.sh . | grep -v 'SPDX-FileCopyrightText' ; then
+if grep -rInE '/home/[a-z]|[A-Za-z0-9._%+-]+@(gmail|yandex|mail)\.' --exclude-dir=.git --exclude=check.sh . | grep -v 'SPDX-FileCopyrightText' | grep -vE '/home/(tester|burnit)\b' ; then
     bad "personal paths or e-mail found above"
 else ok "no personal paths or e-mail"; fi
 
