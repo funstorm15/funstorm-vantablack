@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Burn-It Contributors"
+            }
+        ],
+        "Description": "Routes Burn-It ephemeral workspace windows to Virtual Desktop 6",
+        "Id": "burnit-router",
+        "License": "MIT",
+        "Name": "Burn-It Desktop Router",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

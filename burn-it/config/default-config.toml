@@ -1,0 +1,75 @@
+# Burn-It Default Configuration (~/.config/burnit/config.toml)
+
+[general]
+default_profile = "ctf"
+saved_dir = "~/Burn-It-Saved"
+clear_clipboard_on_exit = true
+target_virtual_desktop = 6
+terminal = "konsole"
+browser = "firefox"
+
+[storage]
+# "ram" uses /run/user/$UID/burnit (volatile tmpfs)
+# "scratch" uses ~/.cache/burnit/sessions (disk-backed, swept on exit & boot)
+ram_size_cap_mb = 4096
+scratch_base = "~/.cache/burnit/sessions"
+
+[identity]
+default_mode = "burner"
+# "stateless" wipes personal cookies/history on exit; "auth-vault" persists whitelisted auth only
+personal_submode = "stateless"
+personal_auth_whitelist = ["github.com", "app.hackthebox.com", "tryhackme.com"]
+# Optional CLI secret bridge for personal mode: "none", "rbw", "bw", "keepassxc-cli", "pass"
+secret_bridge = "none"
+
+[identity.alias]
+# "addy", "simplelogin", or "none"
+provider = "addy"
+addy_base_url = "https://app.addy.io/api/v1"
+addy_api_key_env = "ADDY_API_KEY"
+simplelogin_base_url = "https://app.simplelogin.io/api"
+simplelogin_api_key_env = "SIMPLELOGIN_API_KEY"
+auto_burn_on_exit = true
+
+[containers]
+# "auto" prefers rootless podman if installed, otherwise falls back to labeled docker shim
+backend = "auto"
+
+[airlock]
+ignore_patterns = [
+    ".cache/",
+    ".mozilla/",
+    ".local/share/Trash/",
+    ".bash_history",
+    ".zsh_history",
+    "__pycache__/",
+    "node_modules/",
+    ".npm/",
+    ".cargo/registry/",
+    "browser-burner/",
+    "browser-personal/",
+]
+
+[profiles.ctf]
+storage = "scratch"
+identity = "burner"
+nested_wayland = false
+launch_browser = true
+launch_terminal = true
+share_ro = []
+
+[profiles.browse]
+storage = "ram"
+identity = "burner"
+nested_wayland = false
+launch_browser = true
+launch_terminal = false
+share_ro = []
+
+[profiles.dev]
+storage = "scratch"
+identity = "personal"
+nested_wayland = false
+launch_browser = true
+launch_terminal = true
+share_ro = []

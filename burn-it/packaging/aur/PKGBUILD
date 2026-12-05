@@ -1,0 +1,41 @@
+# Maintainer: Burn-It Contributors
+pkgname=burn-it
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ephemeral Linux workspace and switchable dual-identity manager for KDE Plasma 6 Wayland"
+arch=('x86_64')
+url="https://github.com/burn-it/burn-it"
+license=('MIT')
+depends=('bubblewrap' 'systemd' 'util-linux' 'wl-clipboard')
+optdepends=(
+    'firefox: isolated burner and personal browser profiles'
+    'podman: zero-clutter session-scoped container storage'
+    'docker: labeled container cleanup fallback'
+    'kwin: nested kwin_wayland and Virtual Desktop 6 routing'
+)
+makedepends=('cargo')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$pkgname-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --offline --release --all-features
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    install -Dm755 "target/release/burnit" "$pkgdir/usr/bin/burnit"
+    install -Dm644 "config/default-config.toml" "$pkgdir/usr/share/burn-it/default-config.toml"
+    install -Dm644 "systemd/burnit-sweep.service" "$pkgdir/usr/lib/systemd/user/burnit-sweep.service"
+    install -Dm644 "kde/kwin-script/metadata.json" "$pkgdir/usr/share/kwin/scripts/burnit-router/metadata.json"
+    install -Dm644 "kde/kwin-script/contents/code/main.js" "$pkgdir/usr/share/kwin/scripts/burnit-router/contents/code/main.js"
+    install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

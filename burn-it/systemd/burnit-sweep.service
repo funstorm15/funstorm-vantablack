@@ -1,0 +1,12 @@
+[Unit]
+Description=Burn-It Abandoned Session Sweeper
+Documentation=https://github.com/burn-it/burn-it
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/burnit sweep
+Nice=19
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
