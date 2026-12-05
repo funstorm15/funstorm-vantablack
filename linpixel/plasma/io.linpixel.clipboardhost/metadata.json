@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "linPixel" }],
+        "Category": "Utilities",
+        "Description": "Keeps KDE's clipboard (Klipper, Super+V) running without showing an icon",
+        "Icon": "klipper",
+        "Id": "io.linpixel.clipboardhost",
+        "License": "GPL-3.0+",
+        "Name": "Clipboard (hidden)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

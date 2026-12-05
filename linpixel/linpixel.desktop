@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=linPixel
+GenericName=Dynamic notch
+Comment=A dynamic notch for KDE Plasma: media, lyrics, clipboard, files, notifications and Claude Code
+Exec=linpixel
+Icon=linpixel
+Terminal=false
+Categories=Utility;Qt;KDE;
+Keywords=notch;island;dynamic;media;clipboard;
+StartupNotify=false
+X-KDE-StartupNotify=false

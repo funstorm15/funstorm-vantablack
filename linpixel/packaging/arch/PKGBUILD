@@ -1,0 +1,29 @@
+# Maintainer: Shahriyor <137030144+uckix@users.noreply.github.com>
+pkgname=linpixel
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="A dynamic island for KDE Plasma 6 (Wayland): clock, music, quick settings, clipboard, files and notifications"
+arch=('x86_64' 'aarch64')
+url="https://github.com/uckix/linPixel"
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-wayland'
+         'layer-shell-qt' 'kirigami' 'kglobalaccel' 'kwindowsystem' 'kguiaddons'
+         'pulseaudio-qt' 'kconfig' 'libpulse' 'dbus' 'breeze-icons')
+makedepends=('git')
+optdepends=('networkmanager: Wi-Fi controls'
+            'bluez-utils: Bluetooth controls'
+            'power-profiles-daemon: power mode switching'
+            'kdeconnect: send shelf files to your phone')
+source=("linPixel-$pkgver.tar.gz::https://github.com/uckix/linPixel/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('84e01e92d5fda8f257cb1f4bc14d0c4306ee7050ce8923918f211f9a6845364b')
+
+build() {
+  cd "linPixel-$pkgver"
+  qmake6 PREFIX=/usr linpixel.pro
+  make
+}
+
+package() {
+  cd "linPixel-$pkgver"
+  make install INSTALL_ROOT="$pkgdir"
+}
